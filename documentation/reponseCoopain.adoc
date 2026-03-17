@@ -1,0 +1,360 @@
+== Mission 1 – Gestion des demandes d'insémination
+
+====
+**Question 1.1**
+====
+
+D'après la sous requête de la clause SELECT MIN(date) de la requête SQL, la règle de gestion utilisée par Coopain est de choisir la paillette appartenant au lot le plus ancien encore disponible en stock (principe du First In, First Out (FIFO)).
+
+Plus précisément, pour un taureau et un type de paillette donnés, le système sélectionne le lot dont la date de collecte est la plus petite parmi ceux ayant un stockRestant supérieur ou égal à 1.
+
+====
+**Question 1.2**
+====
+
+.Analyse des données pour l'impression des paillettes (Question 1.2)
+[cols="3,3,4", options="header"]
+|===
+| Information sur la paillette | Source (Table.Attribut) | Transformation nécessaire
+
+| **Date de collecte (AAJJJ)** | `Collecte.date`
+| **Oui** : Extraction de l'année (AA) et calcul du rang du jour dans l'année (JJJ).
+
+| **N° d’agrément du CCS** | _Donnée système fixe_
+| **Non** : Valeur constante propre au centre Coopain.
+
+| **N° national d’identification** | `Taureau.idNational`
+| **Non** : Utilisé tel quel.
+
+| **Code à barres** | `Taureau.numeroIE`, `Collecte.date`, `Lot.numero`
+| **Oui** : Concaténation des différents champs selon la norme 128 CRT.
+
+| **N° IE du taureau** | `Taureau.numeroIE`
+| **Non** : Utilisé tel quel.
+
+| **Quantième date de collecte** | `Collecte.date`
+| **Oui** : Calcul du nombre de jours écoulés depuis le 01/01/2002.
+
+| **Numéro de lot** | `Lot.numero`
+| **Non** : Utilisé tel quel.
+
+| **Code de la race** | `Race.code`
+| **Non** : Récupéré via la jointure entre `Taureau` et `Race`.
+
+| **Nom du taureau** | `Taureau.nom`
+| **Oui** : Mise en forme typographique (passage en **gras**).
+|===
+
+====
+**Question 1.3**
+====
+
+[source,sql]
+----
+SELECT T.libelle, TA.prixPaillette
+FROM TypePaillette T
+JOIN Tarif TA ON T.id = TA.idTypePaillette
+WHERE TA.idNationalTaureau = 'FR0103015562';
+----
+
+====
+**Question 1.4**
+====
+
+[source,sql]
+----
+SELECT T.idNational, T.nom, SUM(L.stockRestant) AS stockTotal
+FROM Taureau T
+JOIN Lot L ON T.idNational = L.idNationalTaureau
+GROUP BY T.idNational, T.nom
+ORDER BY stockTotal ASC;
+----
+
+====
+**Question 1.5**
+====
+
+[plantuml, diagramme-classe, png]
+
+....
+@startuml
+skinparam classAttributeIconSize 0
+
+class Secteur {
+-idSecteur : int
+-nom : string
+-description : string
+}
+
+class Adherent {
+-idAdherent : int
+-nom : string
+-prenom : string
+-adresse : string
+}
+
+class Vache {
+-idNationalVache : string
+-nom : string
+}
+
+class Inseminateur {
+-numeroLicence : string
+-nom : string
+-prenom : string
+}
+
+class Vehicule {
+-numeroImmatriculation : string
+-marque : string
+-modele : string
+-dateAchat : date
+}
+
+class Demande {
+-idDemande : int
+-dateDemande : date
+-dateHeureInsemination : datetime
+-temperature : float
+-compteRendu : text
+}
+
+' Relations
+Secteur "1" -- "0..*" Adherent
+Secteur "1" -- "0..*" Inseminateur
+Adherent "1" -- "0..*" Vache
+Inseminateur "1" -- "0..*" Demande
+Adherent "1" -- "0..*" Demande
+Inseminateur "0..*" -- "1" Vehicule
+Demande "0..*" -- "1" Vache
+Demande "0..*" -- "1" Lot : utilise >
+
+@enduml
+....
+
+== Mission 2 – Nouvelles fonctionnalités de l’application Android MobiSemin
+
+====
+**Question 2.1**
+====
+
+Scénarios d’erreur :
+
+- La date saisie est supérieure à la date du jour : le système affiche un message d'erreur et demande à l'utilisateur de corriger la date.
+
+- Le kilométrage de fin de tournée (kmFin) est inférieur ou égal au kilométrage de début de tournée (kmDebut) : le système affiche un message d'erreur indiquant que le kilométrage de fin doit être strictement supérieur au kilométrage de début.
+
+- Le kilométrage de fin de tournée (kmFin) n'est pas un nombre valide : le système affiche un message d'erreur et demande une saisie numérique correcte.
+
+- Le kilométrage de fin de tournée (kmFin) est manquant : le système affiche un message d'erreur signalant que ce champ est obligatoire.
+
+- Erreur d'écriture dans la base de données SQLite : le système informe l'utilisateur que l'enregistrement a échoué et lui propose de réessayer.
+
+====
+**Question 2.2**
+====
+
+.Complétion de la méthode onCreate() dans la classe MobiDb (Question 2.2)
+[source,java]
+----
+@Override
+public void onCreate(SQLiteDatabase db) {
+    // Création de la table inseminateur
+    String strReqInsemin = "CREATE TABLE inseminateur(id INTEGER PRIMARY KEY AUTOINCREMENT, nom TEXT, prenom TEXT)";
+    db.execSQL(strReqInsemin);
+
+    // Création de la table vehicule
+    String strReqVehicule = "CREATE TABLE vehicule(id INTEGER PRIMARY KEY AUTOINCREMENT, immat TEXT, marque TEXT, modele TEXT, dateAchat TEXT)";
+    db.execSQL(strReqVehicule);
+
+    // Création de la table histoKm avec ses clés étrangères
+    String strReqHisto = "CREATE TABLE histoKm (" +
+                         "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                         "date TEXT, " +
+                         "kmDebut REAL, " +
+                         "kmFin REAL, " +
+                         "idInsemin INTEGER, " +
+                         "idVehicule INTEGER, " +
+                         "FOREIGN KEY (idInsemin) REFERENCES inseminateur(id), " +
+                         "FOREIGN KEY (idVehicule) REFERENCES vehicule(id)" +
+                         ")";
+    db.execSQL(strReqHisto);
+}
+----
+
+=== Partie 2 : Audit de sécurité (DICP et Mobilité)
+
+====
+**Question 2.3 (Analyse des risques et DICP)**
+====
+
+==== Audit de sécurité : Risques sur la mobilité
+
+* *Confidentialité* : Accès non autorisé aux historiques de tournées et données clients.
+* *Intégrité* : Risque de modification des données de kilométrage transmises au serveur central.
+
+[cols="1,2", options="header"]
+|===
+| Solution | Description
+| Chiffrement | Chiffrement complet du stockage de l'appareil (Full Disk Encryption) ou juste de l'app pour ne pas ralentir les processus.
+| MDM (Mobile Device Management) | Gestion centralisée permettant le verrouillage ou l'effacement à distance (Wipe) en cas de vol.
+|===
+
+
+====
+**Question 2.4 (Vulnérabilité OWASP)**
+====
+
+- Risque de vol de données (Fuite d'informations) : Si la base de données SQLite locale est accessible (via un accès physique ou un malware sur le téléphone), n'importe qui peut extraire le mot de passe de l'inséminateur.
+
+- Attaque par interception (Man-in-the-Middle) : Si le mot de passe est transmis en clair lors de la synchronisation avec le serveur distant (ServerDB), un attaquant placé sur le réseau (ex: Wi-Fi public, point d'accès malveillant) peut intercepter les identifiants de connexion.
+
+- Absence de non-répudiation : En cas d'intrusion, il devient impossible de prouver que c'est réellement l'inséminateur qui a effectué une action, car n'importe qui possédant le mot de passe en clair peut usurper son identité.
+
+Recommandations pour sécuriser l'authentification
+
+. Utiliser le Hachage Salé (Salting & Hashing)
+Si vous devez comparer un mot de passe, utilisez un algorithme de hachage robuste comme Argon2 ou BCrypt.
+
+== Mission 3 – Gestion des tournées des inséminateurs
+
+====
+**Question 3.1 : Programmation Orientée Objet**
+====
+
+====
+**3.1.1**
+====
+
+Le mécanisme qui permet de différencier les deux méthodes CATournee au sein de la classe GestionTournee est la surcharge (ou overloading en anglais).
+
+Explications :
+La surcharge permet à une classe de posséder plusieurs méthodes portant le même nom, à condition que leur signature soit différente. La signature d'une méthode est définie par son nom et la liste de ses paramètres (type, nombre et ordre).
+
+Dans le Document 11, on observe :
+
+public float CATournee() : cette version ne prend aucun paramètre. Elle est destinée à calculer le montant total global de la tournée.
+
+public float CATournee(TypePrestation unTypePrestation) : cette version prend un paramètre de type TypePrestation. Elle est destinée à calculer le montant pour un type de service spécifique.
+
+====
+**3.1.2**
+====
+
+.Méthode getCoordGPS de la classe Adherent
+[source,java]
+----
+public String getCoordGPS() {
+    return this.latitude + " " + this.longitude;
+}
+----
+
+====
+**3.1.3**
+====
+
+.Méthode getAdherents de la classe GestionTournee
+[source,java]
+----
+public ArrayList<Adherent> getAdherents() {
+    ArrayList<Adherent> listeAdherents = new ArrayList<Adherent>();
+    for (Visite v : laTournee.getLesVisites()) {
+        Adherent unAdherent = v.getLeAdherent();
+        if (!listeAdherents.contains(unAdherent)) {
+            listeAdherents.add(unAdherent);
+        }
+    }
+    return listeAdherents;
+}
+----
+
+====
+**3.1.4**
+====
+
+.Méthode montantAFacturer de la classe Visite
+[source,java]
+----
+public float montantAFacturer() {
+    float total = 0;
+    for (PrestationVisite pv : lesPrestationsVisite) {
+        total += pv.getNombreActes() * pv.getLeTypePrestation().getPrixForfaitaire();
+    }
+    return total;
+}
+----
+
+====
+**Question 3.2**
+====
+
+.Méthode de test testCATournee() (Document 11)
+[source,java]
+----
+@Test
+public void testCATournee() {
+    // 1. Vérification que le montant initial est nul (sur une nouvelle gestion sans visite)
+    Tournee tVide = new Tournee(new Date(), ins1);
+    GestionTournee gtVide = new GestionTournee(tVide);
+    assertEquals(0, gtVide.CATournee(), 0);
+
+    // 2. Vérification du montant après la première visite (3*100 + 1*10 = 310)
+    // Pour tester cela précisément, on pourrait isoler v1 dans une tournée de test
+    assertEquals(310, v1.montantAFacturer(), 0);
+
+    // 3. Vérification du montant final de la tournée (310 + 100 = 410)
+    assertEquals(410, gt.CATournee(), 0);
+}
+----
+
+====
+**Question 3.3 (Cybersécurité des API)**
+====
+
+==== Sécurisation des flux de données (Question 3.3)
+
+* *Menace identifiée* : Attaque de type **Man-in-the-Middle (MitM)** permettant l'interception ou la modification des données de tournées en transit.
+* *Protocole recommandé* : Mise en œuvre du protocole **HTTPS** reposant sur le chiffrement **TLS 1.3** (ou 1.2 minimum).
+* *Bénéfices* : Garantit la confidentialité des échanges, l'authentification du serveur de destination et l'intégrité des données synchronisées.
+
+
+
+= Compte-rendu Technique : Cas Coopain
+:author: ton_nom
+:toc: left
+
+== 1. Traçabilité des paillettes
+Les informations imprimées garantissent la sécurité sanitaire :
+* **Origine :** Nom du taureau et code monte publique.
+* **Production :** Date de collecte et identifiant du centre.
+* **Génétique :** Race et index de l'animal.
+
+== 2. SQLite et MobiSemin
+SQLite est une base **embarquée** (un simple fichier). Elle permet de travailler en **mode déconnecté** (sans réseau) et de synchroniser les données plus tard vers le serveur central.
+
+== 3. Risques de perte du smartphone
+* **Intégrité :** Modification accidentelle ou malveillante des saisies.
+* **Confidentialité :** Accès aux données personnelles des éleveurs.
+
+== 4. Sécurité des mots de passe
+Le stockage "en clair" est interdit. La solution est le **hachage (Hash)** (ex: BCrypt). On transforme le mot de passe en une empreinte unique irréversible en ajoutant un **grain de sel (salt)** pour contrer les attaques par dictionnaire.
+
+== 5. Attaque Man-in-the-Middle (MitM)
+Un attaquant s'interpose entre le mobile et le serveur pendant la synchronisation pour lire ou modifier les données. La protection principale est le chiffrement **HTTPS (TLS)**.
+
+== 6. Bénéfices de l'ORM Hibernate
+* **Abstraction SQL :** On manipule des objets Java au lieu de lignes SQL.
+* **Productivité :** Mapping automatique des classes vers les tables.
+* **Maintenance :** Changement de BDD facilité sans modifier le code.
+
+== 7. Calcul du Chiffre d'Affaires
+Le calcul repose sur la **parcours de listes** : la classe `GestionTournee` parcourt la liste des `Visite` de l'objet `Tournee`, et chaque visite calcule son propre montant en sommant ses `PrestationVisite`.
+
+== 8. Rôle de @BeforeEach (JUnit 5)
+Cette annotation exécute une méthode **avant chaque test** pour réinitialiser les objets (`gt`, `t1`, `v1`). Cela garantit que chaque test démarre sur une base saine et indépendante.
+
+== 9. Test du cas "zéro acte"
+Ce test (TDD) est indispensable pour vérifier la **robustesse** du code. On s'assure qu'une erreur de saisie ou un oubli ne fausse pas le calcul du CA total (le total doit rester à 0).
+
+== 10. Communication JavaFX et ApiService
+L'interface (le Contrôleur) appelle les méthodes de la classe `ApiService`. Celle-ci récupère les données (souvent via des requêtes HTTP/JSON) et les transforme en **objets métiers** que JavaFX affiche ensuite dans les composants (ComboBox, TableView).
