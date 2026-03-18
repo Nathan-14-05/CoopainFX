@@ -1,0 +1,147 @@
+= Correction Personnalisée - TP Étude de Cas Coopain
+:author: Correction pour M. Nathan MBoueya
+:toc: left
+:toc-title: Sommaire
+:icons: font
+
+Bonjour M. MBoueya.
+
+Le travail fourni sur l'étude de cas Coopain est rigoureux et complet. Les analyses métier, le requêtage SQL, l'implémentation Java et la synthèse théorique sont conformes aux attentes. Le fonctionnement de votre prototype (Missions 4 et 5) a également été présenté et validé.
+
+**Rappel impératif :** L'intégralité de ces réponses écrites devra faire l'objet d'une validation orale stricte avec M. Robert. Cette étape est indispensable pour confirmer votre maîtrise technique des concepts et valider définitivement vos acquis.
+
+Le Java est obligatoire en Etude de cas: même si vous n'êtes pas spécialiste, les notions de base (Classe, accesseurs, constructeur,navigation classe, surcharge / redéfinition, méthode affichage, tests unitaires) , les annexes et votre connaissance plus approfondie d'autres langages suffisent
+
+Voici le détail factuel de la correction.
+
+---
+
+== Mission 1 : Gestion des demandes d'insémination
+
+=== Question 1.1 — Règle de gestion
+**Votre réponse :** Sélection du lot le plus ancien disponible (FIFO, stockRestant >= 1).
+
+[NOTE]
+.Évaluation - Validé
+====
+La déduction de la règle métier est correcte. Les deux conditions (ancienneté et stock) sont bien identifiées.
+====
+
+=== Question 1.2 — Provenance des informations
+**Votre réponse :** Tableau d'analyse des données à imprimer.
+
+[NOTE]
+.Évaluation - Conforme
+====
+Le dictionnaire des données est maîtrisé. Les transformations requises (concaténation pour le code-barres, calcul du quantième) sont justes.
+====
+
+=== Questions 1.3 et 1.4 — Requêtes SQL (Tarifs et Stocks)
+**Votre réponse :** Requêtes avec `JOIN` et fonctions d'agrégation.
+
+[WARNING]
+.Remarque - Optimisation SQL (Question 1.4)
+====
+Les syntaxes sont fonctionnelles. Toutefois, l'utilisation d'un simple `JOIN` pour lister le stock total exclut les taureaux dont le stock est de zéro. L'utilisation d'un `LEFT JOIN` est la pratique recommandée dans ce cas de figure pour obtenir un inventaire complet. À retenir et à reproduire en Edc BTS.
+====
+
+=== Question 1.5 — Modèle relationnel
+**Votre réponse :** Diagramme de classes UML.
+
+[NOTE]
+.Évaluation - Conforme
+====
+La modélisation objet fournie est pertinente et traduit correctement la logique métier (séparation Demande / Lot).
+====
+
+== Mission 2 : Nouvelles fonctionnalités (MobiSemin)
+
+=== Question 2.1 — Scénarios d'erreur
+**Votre réponse :** Propositions de scénarios d'incohérence kilométrique, de date et de type de saisie.
+
+[NOTE]
+.Évaluation - Validé
+====
+Ces contrôles de saisie couvrent efficacement les risques d'erreurs utilisateur.
+====
+
+=== Question 2.2 — Base de données SQLite (`onCreate`)
+**Votre réponse :** Code d'initialisation des tables `inseminateur`, `vehicule` et `histoKm`.
+
+[NOTE]
+.Évaluation - Validé
+====
+La structure de la table `histoKm` avec ses clés primaires et étrangères respecte la syntaxe SQLite.
+====
+
+=== Questions 2.3 et 2.4 — Cybersécurité (DICP et OWASP)
+**Votre réponse :** Chiffrement de l'appareil, MDM, Hachage salé, interception MitM.
+
+[NOTE]
+.Évaluation - Validé
+====
+L'analyse des risques locaux et réseau est factuelle. Les solutions de remédiation (effacement à distance, hachage robuste avec sel) correspondent aux standards professionnels attendus.
+====
+
+== Mission 3 : Gestion des tournées des inséminateurs
+
+=== Question 3.1 — Programmation Orientée Objet
+**Vos réponses :** Surcharge, méthodes `getCoordGPS`, `getAdherents` et `montantAFacturer`.
+
+[NOTE]
+.Évaluation - Validé
+====
+* **Surcharge :** La définition technique de la signature de méthode est correcte.
+* **Algorithmique :** Le contrôle des doublons via `!listeAdherents.contains(unAdherent)` est bien implémenté. À reproduire en Edc BTS.
+* **Navigation inter-classes :** Le calcul du montant démontre une bonne assimilation des associations d'objets.
+====
+
+=== Question 3.2 — Tests unitaires (JUnit)
+**Votre réponse :** Scénario `testCATournee` avec initialisation de `tVide` et vérifications des montants.
+
+[NOTE]
+.Évaluation - Conforme
+====
+Le scénario de test permet bien de vérifier le calcul du CA de manière isolée. Les montants vérifiés sont mathématiquement justes.
+====
+
+=== Question 3.3 — Cybersécurité des API (MITM)
+**Votre réponse :** Attaque Man-in-the-Middle et protection via HTTPS (TLS 1.3).
+
+[NOTE]
+.Évaluation - Validé
+====
+Le mécanisme d'interception et le protocole cryptographique sont correctement identifiés.
+====
+
+---
+
+== Questions de synthèse et Validations pratiques
+
+=== Questions de synthèse
+**Vos réponses :** 10 points résumant les concepts théoriques du TP.
+
+[NOTE]
+.Évaluation - Conforme
+====
+Les réponses sont concises et factuellement exactes. La justification de l'ORM (abstraction, productivité) et du Test unitaire ("Test du cas zéro acte" pour la robustesse) est correctement formulée.
+====
+
+=== Missions 4 et 5 (Validation Prototype JavaFX)
+
+[NOTE]
+.Évaluation - Validé
+====
+Le développement pratique (Interface JavaFX, liaison métier, bouton de réinitialisation de tournée) a été présenté et validé en séance.
+====
+
+== Conclusion
+
+Note estimée : **18 / 20**
+
+Le travail rendu est structuré et rigoureux. La validation en amont du prototype applicatif confirme la bonne acquisition des compétences de développement (Java/JavaFX).
+
+Pour maintenir ce niveau d'évaluation, vous devez :
+
+- Maitriser les notions de base en code appliqué Java (C# quasi pareil)
+- Améliorer le recul sur production IA
